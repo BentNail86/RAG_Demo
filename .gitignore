@@ -1,0 +1,7 @@
+#Directories#
+.claude/
+memory/
+__pyache__/
+#Files#
+embedding.npy.bak
+chunks.json.bak
