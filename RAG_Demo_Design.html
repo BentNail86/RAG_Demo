@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OSHA 1926 RAG Demo — Design Document</title>
+<style>
+  @page {
+    size: Letter;
+    margin: 0.6in 0.7in 0.55in 0.7in;
+    @bottom-center {
+      content: counter(page) " of " counter(pages);
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      color: #9a9a9a;
+    }
+    @bottom-right {
+      content: "OSHA 1926 RAG Demo";
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      color: #c0c0c0;
+    }
+  }
+  @page :first {
+    margin-top: 0.8in;
+    @bottom-right { content: ""; }
+  }
+
+  :root {
+    --ink: #1a1c1e;
+    --muted: #5c6268;
+    --faint: #8b9199;
+    --rule: #dfe2e6;
+    --accent: #16528a;
+    --accent-soft: #eef3f8;
+    --panel: #f7f8f9;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Charter", "Georgia", serif;
+    font-size: 8.8pt;
+    line-height: 1.4;
+    color: var(--ink);
+    margin: 0;
+    hyphens: none;
+  }
+
+  h1 {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 22.5pt;
+    line-height: 1.1;
+    letter-spacing: -0.5pt;
+    margin: 0 0 5pt 0;
+    font-weight: 700;
+  }
+  h2 {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 11.5pt;
+    letter-spacing: -0.2pt;
+    margin: 0 0 6pt 0;
+    padding-bottom: 3.5pt;
+    border-bottom: 1.5pt solid var(--ink);
+    font-weight: 700;
+  }
+  h3 {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 8.9pt;
+    margin: 9.5pt 0 2.5pt 0;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  h3:first-child { margin-top: 0; }
+
+  p { margin: 0 0 5pt 0; }
+  p:last-child { margin-bottom: 0; }
+
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+
+  code, .mono {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 7.9pt;
+  }
+  code { color: #0f3f6b; }
+
+  /* ---- cover ---- */
+  .eyebrow {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 8pt;
+    letter-spacing: 1.6pt;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 12pt;
+  }
+  .subtitle {
+    font-size: 11pt;
+    line-height: 1.4;
+    color: var(--muted);
+    margin: 0 0 13pt 0;
+    max-width: 5.4in;
+  }
+  .cover-rule {
+    border: 0;
+    border-top: 2.5pt solid var(--ink);
+    margin: 0 0 12pt 0;
+  }
+  .meta-line {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 8pt;
+    color: var(--faint);
+    letter-spacing: 0.3pt;
+    margin-bottom: 16pt;
+  }
+
+  /* ---- stat strip ---- */
+  .stats {
+    display: flex;
+    gap: 0;
+    border-top: 1pt solid var(--rule);
+    border-bottom: 1pt solid var(--rule);
+    margin: 11pt 0;
+  }
+  .stat {
+    flex: 1;
+    padding: 7pt 9pt 7pt 0;
+  }
+  .stat + .stat { padding-left: 12pt; border-left: 1pt solid var(--rule); }
+  .stat .n {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 14pt;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .stat .l {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7pt;
+    text-transform: uppercase;
+    letter-spacing: 0.7pt;
+    color: var(--faint);
+    margin-top: 4pt;
+  }
+
+  /* ---- panels ---- */
+  .panel {
+    background: var(--panel);
+    border-left: 2.5pt solid var(--accent);
+    padding: 6.5pt 9pt;
+    margin: 7pt 0;
+  }
+  .panel h3 { margin-top: 0; }
+  .panel.warn { border-left-color: #b3541e; background: #fdf6f1; }
+  .panel.warn h3 { color: #9c4715; }
+
+  /* ---- tables ---- */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+    margin: 5pt 0 6pt 0;
+  }
+  th {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7pt;
+    text-transform: uppercase;
+    letter-spacing: 0.7pt;
+    color: var(--faint);
+    text-align: left;
+    padding: 0 8pt 4pt 0;
+    border-bottom: 1pt solid var(--ink);
+    font-weight: 700;
+  }
+  td {
+    padding: 3.4pt 8pt 3.4pt 0;
+    border-bottom: 0.5pt solid var(--rule);
+    vertical-align: top;
+  }
+  td:last-child, th:last-child { padding-right: 0; }
+  .nowrap { white-space: nowrap; }
+
+  ul { margin: 0 0 6pt 0; padding-left: 14pt; }
+  li { margin-bottom: 3pt; }
+
+  /* ---- pipeline diagram ---- */
+  .flow { margin: 8pt 0 9pt 0; }
+  .flow-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6pt;
+  }
+  .node {
+    flex: 1;
+    border: 1pt solid var(--rule);
+    border-top: 2.5pt solid var(--accent);
+    padding: 6pt 7pt 7pt 7pt;
+    background: #fff;
+  }
+  .node .step {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 6.5pt;
+    letter-spacing: 0.8pt;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 700;
+  }
+  .node .name {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 8.4pt;
+    font-weight: 700;
+    margin: 2pt 0 4pt 0;
+    color: var(--ink);
+  }
+  .node .desc { font-size: 7.8pt; line-height: 1.32; color: var(--muted); }
+  .node .out {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 7.2pt;
+    color: var(--accent);
+    margin-top: 5pt;
+    padding-top: 4pt;
+    border-top: 0.5pt dashed var(--rule);
+  }
+  .arrow {
+    align-self: center;
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 12pt;
+    color: var(--faint);
+    padding: 0 1pt;
+  }
+
+  /* ---- query trace ---- */
+  .trace { margin: 6pt 0 8pt 0; }
+  .tstep {
+    display: flex;
+    gap: 8pt;
+    padding: 3.2pt 0;
+    border-bottom: 0.5pt solid var(--rule);
+    align-items: baseline;
+  }
+  .tstep:last-child { border-bottom: 0; }
+  .tnum {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7pt;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    width: 13pt; height: 13pt;
+    min-width: 13pt;
+    border-radius: 7pt;
+    text-align: center;
+    line-height: 13pt;
+    align-self: center;
+  }
+  .tbody { flex: 1; font-size: 8.1pt; line-height: 1.36; }
+  .tbody b { font-family: "DejaVu Sans", sans-serif; font-size: 8.1pt; }
+
+  .callout-q {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7.9pt;
+    color: var(--muted);
+    background: var(--accent-soft);
+    padding: 6pt 9pt;
+    margin: 7pt 0;
+    border-radius: 2pt;
+  }
+
+  .verdict-ok { color: #1c6b3f; font-weight: 700; }
+  .verdict-q  { color: #8a6d1a; font-weight: 700; }
+  .verdict-no { color: #a32b21; font-weight: 700; }
+
+  .lede {
+    font-size: 9.4pt;
+    line-height: 1.42;
+    color: var(--muted);
+    margin-bottom: 8pt;
+  }
+
+  .two-col { display: flex; gap: 16pt; }
+  .two-col > div { flex: 1; }
+
+  .footnote {
+    font-size: 7.5pt;
+    color: var(--faint);
+    line-height: 1.38;
+    margin-top: 7pt;
+    padding-top: 5pt;
+    border-top: 0.5pt solid var(--rule);
+  }
+  .kv { font-size: 8.1pt; }
+  .kv b { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; color: #0f3f6b; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<section class="page">
+  <div class="eyebrow">Design &amp; Architecture Document</div>
+  <h1>OSHA 1926 RAG Demo</h1>
+  <p class="subtitle">A dependency-light, fully local retrieval-augmented generation pipeline that answers
+  plain-English questions about OSHA's construction safety standards — grounded in the
+  actual regulatory text, with every citation machine-verified.</p>
+  <hr class="cover-rule">
+  <div class="meta-line">29 CFR PART 1926 &nbsp;·&nbsp; PYTHON 3 + NUMPY &nbsp;·&nbsp; OLLAMA (LOCAL MODELS) &nbsp;·&nbsp; JULY 2026</div>
+
+  <h2>What it is</h2>
+  <p>Large language models are fluent about regulations and unreliable about them. Ask one what OSHA
+  requires at six feet and it will produce a confident paragraph with a plausible section number
+  attached — and no way for you to tell whether the number is real. This project is the correction:
+  the model is never asked what the rule <em>is</em>. It is handed the exact regulatory paragraphs,
+  told to answer only from them, and then its citations are graded against what it was actually shown.</p>
+
+  <p>Everything runs on the local machine: the regulations are scraped from the public eCFR API,
+  embedded by a local model served by <span class="mono">Ollama</span>, and queried against a local
+  chat model. No cloud API keys, no vector database, no framework. The retrieval math is a single
+  NumPy matrix–vector product, kept in the open so it can be inspected rather than trusted.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="n">291</div><div class="l">Sections indexed</div></div>
+    <div class="stat"><div class="n">1,343</div><div class="l">Embedded chunks</div></div>
+    <div class="stat"><div class="n">768</div><div class="l">Vector dimensions</div></div>
+    <div class="stat"><div class="n">~295</div><div class="l">Words per chunk</div></div>
+    <div class="stat"><div class="n">0</div><div class="l">Cloud dependencies</div></div>
+  </div>
+
+  <h2 style="margin-top:16pt">The pipeline</h2>
+  <p>Three scripts, run in order. The first two are build-time and produce artifacts committed to the
+  repository; only the third runs per question.</p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="node">
+        <div class="step">Step 1 — Build</div>
+        <div class="name">scrape_osha.py</div>
+        <div class="desc">Fetches Title 29 Part 1926 from the eCFR API as XML; parses each
+        <span class="mono">DIV8</span> element into a section number, heading, and body.</div>
+        <div class="out">→ sections.jsonl</div>
+      </div>
+      <div class="arrow">▸</div>
+      <div class="node">
+        <div class="step">Step 2 — Build</div>
+        <div class="name">build_index.py</div>
+        <div class="desc">Splits sections on CFR paragraph boundaries, groups them into ~350-word
+        chunks, embeds each with <span class="mono">nomic-embed-text</span>.</div>
+        <div class="out">→ embeddings.npy + chunks.json</div>
+      </div>
+      <div class="arrow">▸</div>
+      <div class="node">
+        <div class="step">Step 3 — Query</div>
+        <div class="name">ask.py</div>
+        <div class="desc">Embeds the question, retrieves the top-<em>k</em> chunks, prompts the chat
+        model, audits every citation, and remembers the turn.</div>
+        <div class="out">→ answer + memory/</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>The two data artifacts</h3>
+  <table>
+    <tr>
+      <th style="width:1.15in">File</th><th>Contents</th>
+    </tr>
+    <tr>
+      <td class="mono nowrap">sections.jsonl</td>
+      <td>One JSON record per regulation section — <code>section</code>, <code>title</code>, <code>text</code>. 291 lines. Committed, so both build steps can be skipped.</td>
+    </tr>
+    <tr>
+      <td class="mono nowrap">embeddings.npy</td>
+      <td>A 1343 × 768 float32 matrix. Every row is L2-normalized, which reduces cosine similarity to a plain dot product.</td>
+    </tr>
+    <tr>
+      <td class="mono nowrap">chunks.json</td>
+      <td>Chunk text plus metadata, <em>row-aligned</em> with the matrix. Each chunk carries <code>covers</code> — the exact paragraph citations it contains, e.g. <span class="mono">["1926.501(b)(1)", "1926.501(b)(2)"]</span>. This field is what makes verification possible.</td>
+    </tr>
+  </table>
+
+</section>
+
+<!-- ============================ PAGE 2 ============================ -->
+<section class="page">
+  <h2>Ingestion &amp; indexing</h2>
+  <p class="lede">The build stage exists to solve one problem: make every chunk of text know its own
+  citation, as data, before a language model ever sees it.</p>
+
+  <h3>Scraping — structured XML, not scraped HTML</h3>
+  <p>The scraper asks the eCFR versioner API for the most recent issue date of Title 29, then requests
+  Part 1926 as processed XML. Parsing uses <span class="mono">xml.etree.ElementTree</span> from the
+  standard library rather than an HTML-tolerant parser, and that choice is deliberate: the eCFR API
+  returns well-formed XML meant for machines. A lenient HTML parser would silently absorb structural
+  errors that ought to be loud. eCFR nests <span class="mono">DIV</span> elements by hierarchy level;
+  <span class="mono">DIV8</span> is an individual section. Headings, source notes, and authority
+  citations are dropped; the remaining paragraphs become the body.</p>
+
+  <h3>Paragraph-aware chunking</h3>
+  <p>The naive approach — a fixed sliding word window — was tried and abandoned. A window cuts
+  mid-paragraph, which orphans the <span class="mono">(b)(1)</span> marker into the previous chunk.
+  The model then reads the correct requirement, sees a stray <span class="mono">(2)</span> nearby,
+  and cites that. The answer is right and the citation is wrong, which is the worst possible failure
+  mode for a document whose whole purpose is traceability.</p>
+
+  <p><span class="mono">cfr_paragraphs.py</span> replaces the window with a parser for CFR's paragraph
+  hierarchy. CFR nests as <span class="mono">(a) → (1) → (i) → (A)</span> and then repeats the cycle
+  for deep paragraphs, so a marker's shape usually implies its depth. There is one genuine ambiguity:
+  <span class="mono">(i)</span>, <span class="mono">(v)</span>, and <span class="mono">(x)</span> are
+  simultaneously lowercase letters and roman numerals. The parser resolves these by scoring which
+  reading best continues the sequence already open — after <span class="mono">(h)</span>, an
+  <span class="mono">(i)</span> is a letter; after <span class="mono">(b)(1)</span>, it opens a roman
+  level. Continuing an open sequence scores highest, opening a fresh level next, restarting one lowest.</p>
+
+  <p>It also handles CFR's habit of running a level's first child inline with its parent's heading —
+  <span class="mono">"(a) Training program. (1) The employer shall…"</span> — splitting that into two
+  labeled blocks so a model that correctly cites <span class="mono">(a)(1)</span> isn't penalized for
+  citing something the index never labeled. Inline cross-references
+  (<span class="mono">"…set forth in § 1926.502(b)(1)"</span>) are excluded by a lookbehind so they
+  aren't mistaken for paragraph breaks.</p>
+
+  <h3>Grouping and embedding</h3>
+  <p><span class="mono">build_index.py</span> then packs whole paragraphs into chunks up to a
+  350-word budget, never cutting one in half. Every paragraph inside a chunk gets its own bracketed
+  label in the text, not just the first — an unlabeled paragraph is exactly where a model starts
+  guessing which subsection it is reading. The chunk records the full set in
+  <span class="mono">covers</span>. A paragraph too long to fit in one chunk is the only case that
+  falls back to a sliding window, and there the cut is safe because every piece inherits its parent
+  paragraph's citation.</p>
+
+  <div class="panel">
+    <h3>What a chunk actually looks like</h3>
+    <div class="mono" style="font-size:7.8pt; line-height:1.45; color:#333">
+      § 1926.501 Duty to have fall protection.<br>
+      [1926.501(b)(1)] (1) Unprotected sides and edges. Each employee on a walking/working surface…<br>
+      [1926.501(b)(2)] (2) Leading edges. Each employee who is constructing a leading edge…
+    </div>
+    <p style="margin-top:6pt; margin-bottom:0; font-size:8.7pt; color:#5c6268">The model is told to
+    <em>copy</em> these bracketed labels verbatim rather than assemble a citation from markers in the
+    prose. The same labels are what <span class="mono">citations.py</span> grades against afterward —
+    the format is both the instruction and the ground truth.</p>
+  </div>
+
+  <h3>Embedding</h3>
+  <p>Each chunk's text is sent to <span class="mono">nomic-embed-text</span> through Ollama's
+  embeddings endpoint, producing a 768-dimensional vector. The full stack is normalized row-wise and
+  saved as a single <span class="mono">.npy</span> matrix beside the JSON. Storing it as plain NumPy
+  and JSON rather than in a vector database is a design choice in service of legibility: the entire
+  search index is two files you can open.</p>
+</section>
+
+<!-- ============================ PAGE 3 ============================ -->
+<section class="page">
+  <h2>The query path</h2>
+  <p class="lede">What happens between typing a question and reading an answer — each step a distinct
+  component of <span class="mono">ask.py</span>.</p>
+
+  <div class="trace">
+    <div class="tstep">
+      <div class="tnum">1</div>
+      <div class="tbody"><b>Integrity check.</b> Matrix rows must equal chunk count, and
+      <span class="mono">embeddings.npy</span> must be newer than everything it derives from. Both
+      failures are otherwise invisible — see page 4.</div>
+    </div>
+    <div class="tstep">
+      <div class="tnum">2</div>
+      <div class="tbody"><b>Embed and retrieve.</b> The question goes to the same embedding model used at
+      build time — using one model on both sides is non-negotiable — and is normalized to a unit vector.
+      Then <span class="mono">matrix @ query_vector</span>: one matrix–vector product over 1,343
+      unit-vector rows, so cosine similarity <em>is</em> the dot product. Sort descending, take the top
+      <em>k</em> (default 5).</div>
+    </div>
+    <div class="tstep">
+      <div class="tnum">3</div>
+      <div class="tbody"><b>Select memories.</b> Past turns are pulled from a second corpus by two
+      different mechanisms — recency and similarity. Detailed below.</div>
+    </div>
+    <div class="tstep">
+      <div class="tnum">4</div>
+      <div class="tbody"><b>Measure retrieval confidence.</b> The score spread across the top-<em>k</em>
+      is compared to a floor. A flat band means the ranking inside it is noise, and the user is warned.</div>
+    </div>
+    <div class="tstep">
+      <div class="tnum">5</div>
+      <div class="tbody"><b>Assemble the prompt.</b> Provenance-separated blocks (below), plus an
+      explicit allow-list of every citation the retrieved chunks support.</div>
+    </div>
+    <div class="tstep">
+      <div class="tnum">6</div>
+      <div class="tbody"><b>Generate, audit, retry.</b> Every citation is graded against the retrieved
+      chunks; an unsupported one triggers a corrective pass naming the offending cites.</div>
+    </div>
+    <div class="tstep">
+      <div class="tnum">7</div>
+      <div class="tbody"><b>Persist.</b> The Q&amp;A pair is embedded as a unit and stored <em>with its
+      citation verdicts</em>, so a bad citation can't be recalled and laundered later.</div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:14pt">Prompt architecture: provenance separation</h2>
+  <p>The prompt is built from labeled blocks, and the labels carry weight. Regulation excerpts are marked
+  <b>authoritative</b>; anything drawn from memory is marked <b>unverified and possibly wrong</b>, and the
+  system prompt states that regulations win on conflict. This is what prevents retrieval-augmented error
+  reinforcement — a hallucination stored, retrieved, then cited as a source.</p>
+
+  <table>
+    <tr><th style="width:1.5in">Block</th><th>Framing given to the model</th></tr>
+    <tr><td><b>Regulation excerpts</b></td><td>Authoritative. Answer only from these.</td></tr>
+    <tr><td><b>Allowed citations</b></td><td>An explicit list. Citing outside it is forbidden.</td></tr>
+    <tr><td><b>Recent turns</b></td><td>Use <em>only</em> to resolve what the question refers to — pronouns, elliptical follow-ups.</td></tr>
+    <tr><td><b>Older recalls</b></td><td>Context only. Unverified, may contain errors.</td></tr>
+    <tr><td><b>Echo</b></td><td>"You have been asked this before. Shown only so you can do better. Do <em>not</em> copy it."</td></tr>
+  </table>
+
+  <h2 style="margin-top:14pt">Long-term memory: RAG pointed at itself</h2>
+  <p>After every turn the question and answer are embedded together as a single pair and appended to a
+  second corpus under <span class="mono">memory/</span> — a JSONL file and a matrix kept row-aligned by
+  writing both in the same function. Later questions retrieve past exchanges alongside the regulations:
+  mechanically, this is how assistants with persistent memory work.</p>
+
+  <p>The finding worth recording is that <em>one</em> mechanism was doing two jobs badly. Similarity
+  scores against the stored turns clustered — an exact repeat scored 0.823, but a paraphrase (0.684), a
+  follow-up (0.679), and a novel question (0.633) were not separable by any threshold. And the follow-up
+  <em>"do those machines need seat belts?"</em> retrieved the wrong turn outright: a question that thin
+  carries too little content to embed, so its antecedent is chosen at random.</p>
+
+  <div class="panel">
+    <h3>The resolution: antecedents are about order, not geometry</h3>
+    <p style="margin-bottom:0">The referent of "those" is a fact about <em>conversation order</em>, so
+    <b>recency supplies it and similarity cannot</b>. Memory was split into three channels:
+    <b>recent</b> (the last 2 turns, by position — this is what resolves "those"); <b>recall</b> (older
+    turns above a 0.70 floor, since novel questions peaked at 0.63); and <b>echo</b> (≥ 0.80, the same
+    question re-asked). Echo is handled inversely to intuition — <em>withheld</em>, and presented as
+    something to improve on, since a near-duplicate question with the old answer in the prompt simply
+    reproduces it.</p>
+  </div>
+</section>
+
+<!-- ============================ PAGE 4 ============================ -->
+<section class="page">
+  <h2>Grounding, verification &amp; failure detection</h2>
+  <p class="lede">Three independent safeguards, each catching a failure the others structurally cannot see.</p>
+
+  <h3>1. Citation auditing — did the model cite what it read?</h3>
+  <p>Chunking fixed the common failure; <span class="mono">citations.py</span> is the backstop for the
+  rest. It extracts every citation from the answer, parses each into a section plus a token path, and
+  compares it against the <span class="mono">covers</span> lists of the chunks actually retrieved.
+  Nothing in it trusts the model — it only compares strings, and the prefix test is path-aware, so
+  <span class="mono">(b)(1)</span> never spuriously matches <span class="mono">(b)(11)</span>.</p>
+
+  <table>
+    <tr><th style="width:0.75in">Verdict</th><th>Meaning</th></tr>
+    <tr>
+      <td><span class="verdict-ok">OK</span></td>
+      <td>The cited path was retrieved, or is a parent of something retrieved. Citing <span class="mono">1926.501(b)</span> when <span class="mono">(b)(1)</span> was retrieved is correct, just less specific.</td>
+    </tr>
+    <tr>
+      <td><span class="verdict-q">?</span></td>
+      <td>Deeper than any retrieved path, but the marker literally appears in the parent paragraph's text — a legitimate inline subparagraph the splitter did not break out.</td>
+    </tr>
+    <tr>
+      <td><span class="verdict-no">BAD</span></td>
+      <td>Never retrieved. The citation is wrong.</td>
+    </tr>
+  </table>
+
+  <p>A <span class="verdict-no">BAD</span> verdict triggers one automatic retry naming the offending
+  citations — more effective than a generic "try again," because the model can see what it invented.
+  Verdicts are stored with the memory record, so a failed citation is flagged if it is ever recalled.</p>
+
+  <h3>2. Retrieval confidence — was the <em>right</em> text retrieved at all?</h3>
+  <p>The citation check validates provenance only. It grades the answer against the chunks retrieval
+  handed over, so it is structurally blind to retrieval having delivered the wrong subpart in the first
+  place. The confidence floor addresses that, and costs one subtraction.</p>
+  <div class="callout-q">
+    On <em>"what safety precautions around heavy equipment?"</em> the top 5 chunks spanned 0.700–0.692
+    while the correct subpart sat at <b>rank 28</b> with 0.660 — forty thousandths covering twenty-eight
+    chunks. On a question the corpus can genuinely answer, the same top 5 spanned 0.731–0.639. A flat
+    band means the ordering inside it is noise and the top 5 are the top 5 by accident.
+  </div>
+  <p>Below a <span class="mono">0.05</span> spread the user is warned explicitly. A companion diagnostic,
+  <span class="mono">why &lt;section&gt;</span>, scores a section you <em>expected</em> against the full
+  ranking and reports where it placed: a near miss (rank 6–30) means <em>k</em> is too small; a far miss
+  (rank 100+) means query and section point in different directions.</p>
+
+  <h3>3. Index integrity — is the index still the index?</h3>
+  <p>Two silent failures, both indistinguishable from a working system until you read an answer closely.
+  <b>Misalignment:</b> <span class="mono">np.save</span> and <span class="mono">json.dump</span> are
+  separate writes, so an interrupted build leaves row <em>i</em> describing a chunk that is no longer
+  chunk <em>i</em>. Retrieval still returns five confident hits — simply the text of five different
+  paragraphs than the ones scored — and the citation check <em>cannot</em> catch it, because it grades
+  against exactly the wrong chunks. <b>Staleness:</b> the index predates its inputs, so answers are
+  grounded in a previous scrape or chunking. Startup checks row counts, compares mtimes against the
+  three files the index derives from, and flags a suspicious write skew between the two index files. It
+  warns rather than exits — a stale index still answers usefully, and printing the reason lets the user
+  judge which case they are in.</p>
+
+  <div class="panel warn">
+    <h3>A documented negative result: reranking is off by default</h3>
+    <p>A cross-encoder rerank stage is implemented and disabled, with the measurements preserved in
+    comments. The premise is sound — <span class="mono">nomic</span> is a bi-encoder, so question and
+    excerpt are embedded in mutual ignorance, while a reranker reads both in one context window. It was
+    built for the query above, where the target sat at candidate 28 of 30.</p>
+    <p style="margin-bottom:0">It did not promote it. Listwise with Mistral skipped it entirely; listwise
+    with Qwen returned 3 of 5 requested indices; pointwise 0–10 scored it a 3 while scoring an irrelevant
+    section an 8; pointwise YES/NO returned YES for 13 of 30 candidates. That last line is the diagnosis:
+    <em>"precautions around heavy equipment"</em> is honestly a yes for any excerpt mentioning equipment,
+    so the judge has no signal to sort on. <b>A cross-encoder fixes bi-encoder blindness; it cannot fix an
+    underspecified question.</b> Neither could HyDE nor section-title routing. The code stays, flagged
+    <span class="mono">RERANK = False</span>, so the experiment is reproducible — and any failure in it
+    falls back to embedding order, so reranking can only reorder, never lose the answer.</p>
+  </div>
+</section>
+
+<!-- ============================ PAGE 5 ============================ -->
+<section class="page">
+  <h2>Operating the system</h2>
+
+  <div class="two-col">
+    <div>
+      <h3>Prerequisites</h3>
+      <p class="kv">Python 3 with <b>requests</b> and <b>numpy</b> — that is the entire dependency list.
+      Ollama running locally at <b>localhost:11434</b> with two models pulled:
+      <b>nomic-embed-text</b> for embeddings and <b>qwen2.5-coder:7b</b> for chat.</p>
+    </div>
+    <div>
+      <h3>Running it</h3>
+      <p class="kv">The index is committed, so step 3 works immediately.<br>
+      <b>python ask.py "What fall protection is required at 6 feet?"</b> for one shot, or
+      <b>python ask.py</b> for an interactive loop. Each answer prints the retrieved chunks with
+      similarity scores, any recalled turns, the grounded response, and the citation report.</p>
+    </div>
+  </div>
+
+  <h3>Configuration knobs</h3>
+  <table>
+    <tr><th style="width:1.15in">Parameter</th><th style="width:0.5in">Default</th><th>Effect</th></tr>
+    <tr><td class="mono">TITLE / PART</td><td class="mono">29 / 1926</td><td>Which body of regulation to fetch. Pointing this elsewhere in the CFR is the main axis of reuse.</td></tr>
+    <tr><td class="mono">CHUNK_WORDS</td><td class="mono">350</td><td>Word budget per chunk (~450–500 tokens of regulatory English). Whole paragraphs only.</td></tr>
+    <tr><td class="mono">OVERLAP_WORDS</td><td class="mono">60</td><td>Applies <em>only</em> to paragraphs too long to fit in a single chunk.</td></tr>
+    <tr><td class="mono">TOP_K</td><td class="mono">5</td><td>Regulation chunks placed in the prompt.</td></tr>
+    <tr><td class="mono">MEM_K / RECENT_TURNS</td><td class="mono">2 / 2</td><td>Older turns recalled by similarity; recent turns included by position.</td></tr>
+    <tr><td class="mono">MEM_FLOOR / MEM_ECHO</td><td class="mono">0.70 / 0.80</td><td>Similarity thresholds for recall and for echo detection. Both empirically derived.</td></tr>
+    <tr><td class="mono">SPREAD_FLOOR</td><td class="mono">0.05</td><td>Top-<em>k</em> score spread below which retrieval is flagged as low-confidence.</td></tr>
+    <tr><td class="mono">RERANK</td><td class="mono">False</td><td>Cross-encoder rerank stage. Off; see the measurements on page 4.</td></tr>
+  </table>
+
+  <h3>Rebuilding the index</h3>
+  <p class="kv">Only needed for fresh data or a chunking change:
+  <b>python scrape_osha.py</b> then <b>python build_index.py</b>. The staleness check exists precisely
+  because forgetting the second command produces a system that looks like it is working.</p>
+
+  <h2 style="margin-top:18pt">Design principles</h2>
+
+  <table>
+    <tr><th style="width:1.6in">Principle</th><th>How it shows up in the code</th></tr>
+    <tr>
+      <td><b>Citations are data, not prose</b></td>
+      <td>Every paragraph is labeled with its full path before embedding, and each chunk records what it covers. Grounding is a string comparison against structure, not an inference about text.</td>
+    </tr>
+    <tr>
+      <td><b>Trust nothing the model emits</b></td>
+      <td>Citations are graded, and a failed grade triggers a correction naming the specific failure. Verdicts persist with the memory so errors can't be recycled.</td>
+    </tr>
+    <tr>
+      <td><b>Separate provenance in the prompt</b></td>
+      <td>Authoritative text and unverified recall are labeled distinctly, with an explicit conflict rule — the structural defense against a system reinforcing its own errors.</td>
+    </tr>
+    <tr>
+      <td><b>Detect the silent failures</b></td>
+      <td>Misalignment, staleness, and directionless retrieval all produce confident, plausible, wrong output. Each gets a dedicated check, because none announce themselves.</td>
+    </tr>
+    <tr>
+      <td><b>Keep the math visible</b></td>
+      <td>No vector database, no orchestration framework. Retrieval is <span class="mono">matrix @ query_vector</span> over two files you can open and read.</td>
+    </tr>
+    <tr>
+      <td><b>Preserve negative results</b></td>
+      <td>The rerank experiment, the memory-threshold measurements, and the abandoned sliding window are documented in place, with numbers. What didn't work is as much of the design as what did.</td>
+    </tr>
+  </table>
+
+  <div class="footnote" style="margin-top:16pt">
+    <b>Scope and limitations.</b> This is a demonstration system, not legal advice. Retrieval is dense-only —
+    there is no keyword or hybrid search, the most likely next addition given the measured failure mode on
+    underspecified queries. Answer quality is bounded by the local chat model, and the system is honest
+    about that bound: it reports what it retrieved, how confident the retrieval was, and whether the
+    answer's citations survived audit. Reading those three signals is part of using it.
+  </div>
+</section>
+
+</body>
+</html>
